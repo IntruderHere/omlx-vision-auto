@@ -1,7 +1,7 @@
 name: omlx-vision-auto
 label: oMLX vision model autoselect
 manifest_version: 2
-version: 0.1.0
+version: 0.1.1
 description: "Route auxiliary vision calls to the model that is currently loaded in the oMLX runtime."
 author: Ivan Evseev
 license: MIT

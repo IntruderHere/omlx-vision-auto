@@ -31,8 +31,32 @@ hermes plugins enable omlx-vision-auto
 `__loaded__` is the sentinel this plugin recognises. Any other value is passed through untouched,
 so the plugin is inert unless you ask for it.
 
+### The pair is a contract: BOTH keys must match
+
+Auto-selection needs `provider: omlx` **and** `model: __loaded__`. Each half alone is a quiet
+misconfiguration, so the plugin now says so in the log instead of failing out of sight:
+
+| Config | What happens | Log |
+| --- | --- | --- |
+| `provider: omlx` + `model: __loaded__` | resident model is used | `debug`: `aux vision → loaded oMLX model <id>` |
+| `provider: omlx` + explicit model id | plugin inactive, that fixed model is used | `warning`: `inactive — … is '<id>', not '__loaded__' …` |
+| cloud provider + `model: __loaded__` | a local oMLX id cannot be served there; the sentinel is left untouched (the provider error stays visible) | `error`: `… provider is '<p>' … Set auxiliary.vision.provider: omlx` |
+| cloud provider + explicit model id | deliberate cloud routing, nothing to say | — |
+
+The first warning is the one that bites in practice: editing a profile rewrites `__loaded__` into
+a concrete id (for example a cloud model), the plugin keeps loading and goes silent, and vision
+quietly starts running somewhere else.
+
 Optional: `hermes config set auxiliary.vision.fallback_model <model-id>` — used when the resolver
 cannot decide (runtime down, no credentials, no vision model in the library).
+
+## Speed
+
+The model the resolver picks is whatever oMLX has resident, so vision inherits its speed. With
+nothing loaded it falls back to the *lightest* vision model that fits — often a dense model that
+is several times slower than the chat model. A big screenshot can then reach the tool's timeout.
+Keep your working model loaded and vision runs on it (measured: `Qwen4-35B-A3B` MoE ≈ 61 tok/s,
+26 s per screenshot; a 27B dense ≈ 18 tok/s, timeout on the same file).
 
 ## Credentials
 
@@ -55,7 +79,7 @@ In production, check the runtime's own log rather than the tool result — the l
 ## Tests
 
 ```bash
-python -m pytest -q     # 17 tests, no network, no runtime needed
+python -m pytest -q     # 31 tests, no network, no runtime needed
 ```
 
 ## Caveat
